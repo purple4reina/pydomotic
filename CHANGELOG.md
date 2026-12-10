@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## Unreleased
+## 1.5.0
 ### Breaking Changes
 + A webhook request now runs only the components whose webhook trigger matches
   the request, instead of every component. Scheduled runs skip every component
