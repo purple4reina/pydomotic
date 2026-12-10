@@ -2,7 +2,9 @@ import datetime
 
 from pydomotic.triggers import (AQITrigger, IsoWeekdayTrigger, TimeTrigger,
         DateTrigger, CronTrigger, RandomTrigger, SunriseTrigger, SunsetTrigger,
-        TemperatureTrigger)
+        TemperatureTrigger, WebhookTrigger)
+from pydomotic.sensors import WebhookSensor
+import pytest
 
 def test_aqi_trigger_fires(mock_aqi_sensor):
     mock_aqi_sensor.aqi = 200
@@ -160,3 +162,27 @@ def test_aqi_trigger_does_not_fire(mock_weather_sensor):
     assert not fires, 'trigger fired'
     assert mock_weather_sensor.current_temperature_called, (
             'sensor.current_temperature not called')
+
+_test_webhook_trigger_check = (
+        # token, method, sensor path, authorization, matches, authorized
+        (None, 'POST', '/a', None, True, True),
+        (None, 'POST', '/b', None, False, True),
+        (None, 'GET', '/a', None, False, True),
+        ('t', 'POST', '/a', 'Bearer t', True, True),
+        ('t', 'POST', '/a', 'Bearer u', True, False),
+        ('t', 'POST', '/a', None, True, False),
+        ('t', 'POST', '/a', 't', True, False),
+        ('t', 'POST', '/a', 'Bearer \u00e9', True, False),
+        ('\u00e9', 'POST', '/a', 'Bearer \u00e9', True, True),
+)
+
+@pytest.mark.parametrize('token,method,path,authorization,matches,authorized',
+        _test_webhook_trigger_check)
+def test_webhook_trigger_check(token, method, path, authorization, matches,
+        authorized):
+    sensor = WebhookSensor()
+    sensor.path, sensor.method, sensor.authorization = path, method, authorization
+    trigger = WebhookTrigger('/a', sensor, token=token)
+    assert trigger.matches_path() is matches, 'wrong matches_path'
+    assert trigger.authorized() is authorized, 'wrong authorized'
+    assert trigger.check() is (matches and authorized), 'wrong check'

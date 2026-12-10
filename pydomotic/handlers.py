@@ -4,6 +4,7 @@ import traceback
 
 from .exceptions import PyDomoticComponentRunError
 from .parsers import parse_yaml
+from .triggers import WebhookTrigger
 
 logger = logging.getLogger(__name__)
 
@@ -15,8 +16,10 @@ class Handler(object):
     def __call__(self):
         self.run_components()
 
-    def run_components(self):
-        components, failed = [c for c in self.components if c.enabled], []
+    def run_components(self, components=None):
+        if components is None:
+            components = self.components
+        components, failed = [c for c in components if c.enabled], []
         attempts = 3
 
         while components and attempts:
@@ -46,16 +49,39 @@ class LambdaHandler(Handler):
             'statusCode': 200,
             'body': '{"status":"ok"}',
     }
+    unauthorized_response = {
+            'statusCode': 401,
+            'body': '{"status":"unauthorized"}',
+    }
+    not_found_response = {
+            'statusCode': 404,
+            'body': '{"status":"not found"}',
+    }
 
     def __init__(self, config_file=None, s3=None):
         self.components, context = parse_yaml(config_file=config_file, s3=s3)
         self.webhook_sensor = context.webhook_sensor
 
     def __call__(self, event, context):
-        # TODO: test webhook triggers
         self.webhook_sensor.set_webhook_request(event)
-        self.run_components()
+        if not self.webhook_sensor.is_request:
+            self.run_components(
+                    [c for c in self.components if not _webhooks(c)])
+            return self.ok_response
+
+        matched = [c for c in self.components
+                if any(t.matches_path() for t in _webhooks(c))]
+        if not matched:
+            return self.not_found_response
+        allowed = [c for c in matched
+                if any(t.matches_path() and t.authorized() for t in _webhooks(c))]
+        if not allowed:
+            return self.unauthorized_response
+        self.run_components(allowed)
         return self.ok_response
+
+def _webhooks(component):
+    return [t for t in component.ifs if isinstance(t, WebhookTrigger)]
 
 class CommandLineHandler(Handler):
 

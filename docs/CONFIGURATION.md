@@ -467,6 +467,8 @@ automations:
 
 Fires when the request path matches the given value. Currently only supported in `LambdaHandler`s. Used to remotely trigger an action based on an external event.
 
+A webhook request runs only the components whose webhook trigger matches the request. Scheduled runs skip every component that has a webhook trigger. A request whose path matches no component gets a `404`. A request that matches only components whose token it does not send gets a `401`.
+
 ```yaml
 automations:
   releases:
@@ -479,6 +481,25 @@ automations:
 ```
 
 **webhook:** _(optional)_ Request path to match. Path must match exactly and the request must be a `POST` in order to fire.
+
+To require a secret token, give a mapping instead of a path. The request must then send the header `Authorization: Bearer <token>`.
+
+```yaml
+automations:
+  releases:
+    enabled: true
+    components:
+      - if:
+          webhook:
+            path: /new-release
+            token: ${env:RELEASE_WEBHOOK_TOKEN}
+        then:
+          turn-on: party-lights
+```
+
+**webhook.path:** _(required)_ Request path to match.
+
+**webhook.token:** _(optional)_ Secret token the request must send. Use `${env:...}` to keep it out of the config file.
 
 ### Device (Sensor) Trigger
 
