@@ -1,5 +1,6 @@
 import abc
 import datetime
+import hmac
 import croniter
 import inspect
 import random
@@ -127,12 +128,20 @@ class RadonTrigger(_Trigger):
 
 class WebhookTrigger(_Trigger):
 
-    # TODO: test webhook trigger
-
-    def __init__(self, path, webhook_sensor):
+    def __init__(self, path, webhook_sensor, token=None):
         self.path = path
         self.webhook_sensor = webhook_sensor
+        self.token = token
 
-    def check(self):
+    def matches_path(self):
         return self.webhook_sensor.path == self.path and \
                 self.webhook_sensor.method == 'POST'
+
+    def authorized(self):
+        if self.token is None:
+            return True
+        return hmac.compare_digest(self.webhook_sensor.authorization or '',
+                f'Bearer {self.token}')
+
+    def check(self):
+        return self.matches_path() and self.authorized()

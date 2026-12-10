@@ -1,7 +1,8 @@
 import datetime
 import pytest
 
-from pydomotic.sensors import AQISensor, AQISensorError, SunSensor, TimeSensor
+from pydomotic.sensors import (AQISensor, AQISensorError, SunSensor, TimeSensor,
+        WebhookSensor)
 
 _test_latitude, _test_longitude, _test_tz_pst, _test_tz_utc, _test_tz_est = (
         40.68968910058536, -74.04450029112631,
@@ -139,3 +140,22 @@ def test_TimeSensor_tzinfo(kwargs, expect, raises):
     else:
         assert not raises, 'should not have raised exception'
         assert expect == str(tzinfo)
+
+_test_http = {'requestContext': {'http': {'path': '/a', 'method': 'POST'}}}
+_test_webhook_sensor_set_webhook_request = (
+        ({}, False, None, None),
+        (_test_http, True, '/a', None),
+        ({**_test_http, 'headers': None}, True, '/a', None),
+        ({**_test_http, 'headers': {'authorization': 'Bearer x'}}, True, '/a',
+            'Bearer x'),
+)
+
+@pytest.mark.parametrize('event,is_request,path,authorization',
+        _test_webhook_sensor_set_webhook_request)
+def test_webhook_sensor_set_webhook_request(event, is_request, path,
+        authorization):
+    sensor = WebhookSensor()
+    sensor.set_webhook_request(event)
+    assert sensor.is_request is is_request, 'wrong is_request'
+    assert sensor.path == path, 'wrong path'
+    assert sensor.authorization == authorization, 'wrong authorization'

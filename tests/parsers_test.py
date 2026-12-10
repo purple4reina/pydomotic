@@ -16,6 +16,7 @@ from pydomotic.parsers import (parse_yaml, _get_config_reader, _file_reader,
         _parse_weekday_trigger, _parse_date_trigger, _parse_cron_trigger,
         _parse_random_trigger, _parse_timedelta, _parse_sunrise_trigger,
         _parse_sunset_trigger, _parse_temp_trigger, _parse_radon_trigger,
+        _parse_webhook_trigger,
         _parse_sensor_trigger, _parse_actions, _parse_set_mode_action,
         _parse_aliases, _parse_device_aliases, PyDomoticConfigParsingError)
 from pydomotic.providers.airthings import AirthingsProvider
@@ -1806,5 +1807,26 @@ def test__parse_device_aliases(devices, expect, raises):
         groups = _parse_device_aliases(devices, _test_context)
         assert not raises, 'should have raised an exception'
         assert _group_to_dict(groups) == _group_to_dict(expect), 'wrong groups returned'
+    except PyDomoticConfigParsingError:
+        assert raises, 'should not have raised an exception'
+
+_test__parse_webhook_trigger = (
+        ('/a', '/a', None, False),
+        ({'path': '/a'}, '/a', None, False),
+        ({'path': '/a', 'token': '${env:WEBHOOK_TOKEN}'}, '/a', 'secret', False),
+        ({'token': 'x'}, None, None, True),
+        ({'path': '/a', 'bogus': 1}, None, None, True),
+        (5, None, None, True),
+        (None, None, None, True),
+)
+
+@pytest.mark.parametrize('value,path,token,raises', _test__parse_webhook_trigger)
+def test__parse_webhook_trigger(value, path, token, raises, monkeypatch):
+    monkeypatch.setenv('WEBHOOK_TOKEN', 'secret')
+    try:
+        trigger = _parse_webhook_trigger(value, _test_context)
+        assert not raises, 'should have raised an exception'
+        assert trigger.path == path, 'wrong path'
+        assert trigger.token == token, 'wrong token'
     except PyDomoticConfigParsingError:
         assert raises, 'should not have raised an exception'

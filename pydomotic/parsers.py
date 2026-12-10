@@ -273,7 +273,6 @@ def _parse_trigger(typ, value, context, sensor=None):
     elif typ == 'radon':
         trigger = _parse_radon_trigger(value, context, sensor=sensor)
     elif typ == 'webhook':
-        # TODO: test _parse_triggers
         trigger = _parse_webhook_trigger(value, context, sensor=sensor)
     elif typ in context.devices:
         if sensor:
@@ -498,8 +497,20 @@ def _parse_radon_trigger(value, context, sensor=None):
     return RadonTrigger(_check_func, sensor)
 
 def _parse_webhook_trigger(value, context, sensor=None):
-    # TODO: test _parse_webhook_trigger
-    return WebhookTrigger(value, sensor or context.webhook_sensor)
+    token = None
+    if isinstance(value, dict):
+        if 'path' not in value or set(value) - {'path', 'token'}:
+            raise PyDomoticConfigParsingError(
+                    f'webhook trigger expects keys "path" and optionally '
+                    f'"token", got: {", ".join(value)}')
+        token = value.get('token')
+        if token is not None:
+            token = _parse_string(str(token))
+        value = value['path']
+    if not isinstance(value, str):
+        raise PyDomoticConfigParsingError(
+                f'webhook trigger path must be a string, got: {value!r}')
+    return WebhookTrigger(value, sensor or context.webhook_sensor, token=token)
 
 def _parse_sensor_trigger(device_name, value, context):
     # TODO: test value is None

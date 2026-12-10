@@ -132,12 +132,15 @@ class WebhookSensor(_Sensor):
     def __init__(self):
         self.path = None
         self.method = None
+        self.authorization = None
+        self.is_request = False
 
     def set_webhook_request(self, event):
-        # TODO: test setting request from various event types
         http = event.get('requestContext', {}).get('http', {})
+        self.is_request = bool(http)
         self.path = http.get('path')
         self.method = http.get('method')
+        self.authorization = (event.get('headers') or {}).get('authorization')
 
 class DeviceSensor(_Sensor):
 
