@@ -1,6 +1,23 @@
 # CHANGELOG
 
 ## Unreleased
+### Breaking Changes
++ A webhook request now runs only the components whose webhook trigger matches
+  the request, instead of every component. Scheduled runs skip every component
+  that has a webhook trigger. A request whose path matches no component gets a
+  `404`.
+
+### Features
++ Add support for webhook tokens. When a token is set, the request must send the
+  header `Authorization: Bearer <token>`, or it gets a `401` and nothing runs.
+    ```yaml
+    - if:
+        webhook:
+          path: /new-release
+          token: ${env:RELEASE_WEBHOOK_TOKEN}
+      then:
+        turn-on: party-lights
+    ```
 
 ## 1.4.1
 ### Bug Fixes

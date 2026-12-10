@@ -91,6 +91,7 @@ def mock_raising_action():
 
 class _MockComponent(object):
     name = '_MockComponent'
+    ifs = []
     def __init__(self, enabled, failures=None):
         self.enabled = enabled
         self.run_called = 0
