@@ -172,6 +172,8 @@ _test_webhook_trigger_check = (
         ('t', 'POST', '/a', 'Bearer u', True, False),
         ('t', 'POST', '/a', None, True, False),
         ('t', 'POST', '/a', 't', True, False),
+        ('t', 'POST', '/a', 'Bearer \u00e9', True, False),
+        ('\u00e9', 'POST', '/a', 'Bearer \u00e9', True, True),
 )
 
 @pytest.mark.parametrize('token,method,path,authorization,matches,authorized',

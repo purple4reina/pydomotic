@@ -140,8 +140,10 @@ class WebhookTrigger(_Trigger):
     def authorized(self):
         if self.token is None:
             return True
-        return hmac.compare_digest(self.webhook_sensor.authorization or '',
-                f'Bearer {self.token}')
+        # compare bytes: compare_digest raises on non-ascii str
+        return hmac.compare_digest(
+                (self.webhook_sensor.authorization or '').encode(),
+                f'Bearer {self.token}'.encode())
 
     def check(self):
         return self.matches_path() and self.authorized()

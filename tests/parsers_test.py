@@ -1818,11 +1818,15 @@ _test__parse_webhook_trigger = (
         ({'path': '/a', 'bogus': 1}, None, None, True),
         (5, None, None, True),
         (None, None, None, True),
+        ({'path': '/a', 'token': None}, None, None, True),
+        ({'path': '/a', 'token': ''}, None, None, True),
+        ({'path': '/a', 'token': '${env:EMPTY_TOKEN}'}, None, None, True),
 )
 
 @pytest.mark.parametrize('value,path,token,raises', _test__parse_webhook_trigger)
 def test__parse_webhook_trigger(value, path, token, raises, monkeypatch):
     monkeypatch.setenv('WEBHOOK_TOKEN', 'secret')
+    monkeypatch.setenv('EMPTY_TOKEN', '')
     try:
         trigger = _parse_webhook_trigger(value, _test_context)
         assert not raises, 'should have raised an exception'
@@ -1830,3 +1834,11 @@ def test__parse_webhook_trigger(value, path, token, raises, monkeypatch):
         assert trigger.token == token, 'wrong token'
     except PyDomoticConfigParsingError:
         assert raises, 'should not have raised an exception'
+
+def test__parse_webhook_trigger_under_sensor_raises():
+    try:
+        _parse_trigger('webhook', '/a', _test_context, sensor=object())
+    except PyDomoticConfigParsingError:
+        pass
+    else:
+        raise AssertionError('should have raised an exception')
