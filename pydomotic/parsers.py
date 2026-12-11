@@ -139,15 +139,13 @@ def _parse_tuya_provider(provider):
             status_cache_seconds=cache_secs, timeout=timeout,
             token_store=token_store)
 
-def _parse_s3_token_store(url):
-    bucket = key = None
-    if isinstance(url, str) and url.startswith('s3://'):
-        bucket, _, key = url[len('s3://'):].partition('/')
-    if not bucket or not key:
+def _parse_s3_token_store(token_store):
+    url = _parse_string(str(token_store))
+    if not url.startswith('s3://'):
         raise PyDomoticConfigParsingError(
                 'provider tuya token_store must look like "s3://bucket/key"')
     from .providers.tuya import S3TokenStore
-    return S3TokenStore(bucket, key)
+    return S3TokenStore(*_s3_reader(url[len('s3://'):]).parse())
 
 def _parse_fujitsu_provider(provider):
     for key in ('username', 'password'):
