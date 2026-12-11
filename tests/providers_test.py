@@ -1,10 +1,11 @@
+import io
 from pydomotic.providers.airthings import AirthingsProvider, AirthingsDevice
 from pydomotic.providers.base import DeviceGroup
 from pydomotic.providers.ecobee import EcobeeProvider, EcobeeDevice
 from pydomotic.providers.fujitsu import FujitsuProvider, FujitsuDevice
 from pydomotic.providers.moen import MoenProvider, MoenDevice
 from pydomotic.providers.noop import NoopProvider, NoopDevice
-from pydomotic.providers.tuya import TuyaProvider, TuyaDevice
+from pydomotic.providers.tuya import TuyaProvider, TuyaDevice, S3TokenStore
 
 def test_fujitsu_provider(patch_fujitsu):
     patch_provider = patch_fujitsu.provider
@@ -98,6 +99,28 @@ def test_tuya_provider_timeout(patch_gosundpy):
     timeout = 50
     provider = TuyaProvider('u', 'p', 'ai', 'ak', timeout=timeout)
     assert patch_gosundpy.timeout == timeout, 'wrong timeout value'
+
+def test_tuya_provider_token_store(patch_gosundpy):
+    TuyaProvider('u', 'p', 'ai', 'ak')
+    assert patch_gosundpy.token_store is None, 'wrong token store'
+
+    token_store = S3TokenStore('bucket', 'key')
+    TuyaProvider('u', 'p', 'ai', 'ak', token_store=token_store)
+    assert patch_gosundpy.token_store is token_store, 'wrong token store'
+
+def test_s3_token_store(monkeypatch):
+    objects = {}
+    class _Client(object):
+        def put_object(self, Bucket, Key, Body):
+            objects[(Bucket, Key)] = Body
+        def get_object(self, Bucket, Key):
+            return {'Body': io.BytesIO(objects[(Bucket, Key)].encode())}
+    monkeypatch.setattr('boto3.client', lambda name: _Client())
+
+    token = {'success': True, 'result': {'access_token': 'token'}}
+    store = S3TokenStore('bucket', 'key')
+    store.save(token)
+    assert store.load() == token, 'wrong token loaded'
 
 def test_tuya_device(patch_gosundpy):
     name, desc = 'device_name', 'device_description'

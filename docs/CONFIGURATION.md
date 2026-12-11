@@ -103,6 +103,7 @@ providers:
     access_key: ${env:TUYA_ACCESS_KEY}
     device_status_cache_seconds: 20
     timeout_seconds: 5
+    token_store: s3://my-bucket/tuya-token.json
 
 devices:
   my-device:
@@ -122,6 +123,8 @@ devices:
 **device_status_cache_seconds:** _(optional)_ Time in seconds for caching any device statuses. Useful to reduce the number of API calls being made when referencing the same device from multiple components.
 
 **timeout_seconds:** _(optional)_ Timeout in seconds for all calls to the Tuya API. Defaults to no timeout.
+
+**token_store:** _(optional)_ An S3 object, as `s3://bucket/key`, that keeps the Tuya token. Tuya allows one valid token per account: each login cancels the token of every earlier login. Clients that use the same token store share one token instead. Each client needs `s3:GetObject` and `s3:PutObject` on the object. Requires the `s3` extra.
 
 ### Airthings
 

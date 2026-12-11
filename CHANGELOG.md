@@ -1,6 +1,10 @@
 # CHANGELOG
 
 ## Unreleased
+### Features
++ Add the `token_store` option to the tuya provider. Clients that use the same
+  S3 object as their token store share one Tuya token, so that they do not
+  cancel each other's token by logging in.
 
 ## 1.5.0
 ### Breaking Changes
