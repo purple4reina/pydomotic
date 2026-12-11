@@ -1,5 +1,7 @@
 # CHANGELOG
 
+## Unreleased
+
 ## 1.6.0
 ### Features
 + Add the `token_store` option to the tuya provider. Clients that use the same
