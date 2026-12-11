@@ -11,7 +11,7 @@ class _Sensor(metaclass=ObjectMetaclass):
 
 class AQISensor(_Sensor):
 
-    aqi_url = 'https://www.airnowapi.org/aq/observation/latLong/current'
+    aqi_url = 'https://www.airnowapi.org/aq/observation/current/ziplatlong'
     timeout = 5 # seconds
 
     def __init__(self, api_key, latitude, longitude):
@@ -35,9 +35,9 @@ class AQISensor(_Sensor):
         aqi = None
         try:
             for d in data:
-                if d['ParameterName'] != 'PM2.5':
+                if d['parameterName'] != 'PM2.5':
                     continue
-                aqi = d['AQI']
+                aqi = d['nowcastAQI']
                 break
         except Exception as e:
             raise AQISensorError(

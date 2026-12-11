@@ -1,6 +1,9 @@
 # CHANGELOG
 
 ## Unreleased
+### Bug Fixes
++ Get the AQI from the AirNow web service that replaces the one AirNow retired
+  on October 1, 2026. The retired one returns a `410`.
 
 ## 1.6.0
 ### Features
