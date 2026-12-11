@@ -276,9 +276,11 @@ class _MockGosund(object):
         self.access_key = None
         self.cache_secs = None
         self.timeout = None
+        self.token_store = None
         self.device = _MockDevice()
     def __call__(self, username, password, access_id, access_key,
-            status_cache_seconds=None, timeout=None):
+            status_cache_seconds=None, timeout=None, token_store=None):
+        self.token_store = token_store
         class _MockGosundProvider(object):
             device = self.device
             def __init__(sf, username, password, access_id, access_key,

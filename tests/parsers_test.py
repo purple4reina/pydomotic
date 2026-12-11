@@ -625,13 +625,35 @@ _test__parse_tuya_provider = (
                 'timeout_seconds': 200,
             }, False,
         ),
+        *(
+            (
+                {
+                    'username': 'username',
+                    'password': 'password',
+                    'access_id': 'access_id',
+                    'access_key': 'access_key',
+                    'token_store': token_store,
+                }, raises,
+            )
+            for token_store, raises in (
+                ('s3://bucket/tuya/token.json', False),
+                ('bucket/tuya/token.json', True),
+                ('s3://bucket', True),
+                ('s3:///tuya/token.json', True),
+                (123, True),
+            )
+        ),
 )
 
 @pytest.mark.parametrize('provider,raises', _test__parse_tuya_provider)
 def test__parse_tuya_provider(provider, raises, monkeypatch):
-    def __init__(self, *args, status_cache_seconds=None, timeout=None):
+    def __init__(self, *args, status_cache_seconds=None, timeout=None,
+            token_store=None):
         assert status_cache_seconds == provider.get('device_status_cache_seconds')
         assert timeout == provider.get('timeout_seconds')
+        if token_store is not None:
+            token_store = f's3://{token_store.bucket}/{token_store.key}'
+        assert token_store == provider.get('token_store')
     monkeypatch.setattr('gosundpy.Gosund.__init__', __init__)
     try:
         actual = _parse_tuya_provider(provider)
